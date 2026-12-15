@@ -4,7 +4,12 @@ Estimator outputs are local or terminally transported material-acceleration
 profiles along the flow. Grids equidistribute the implied Euler defect;
 kappa is the predicted step-efficiency gain of warping over uniform.
 """
-import resource
+# Resource does not work for Windows; replaced with:
+try:
+    import resource
+except ImportError:
+    resource = None
+
 import sys
 import time
 
@@ -512,10 +517,13 @@ def _aggregate_profile_batches(profiles, weights):
     return ts, *averaged
 
 
+# Updated function to run on Windows when `Resource` package is unavailable
 def _peak_memory_mb(device):
     device = torch.device(device)
     if device.type == "cuda":
         return float(torch.cuda.max_memory_allocated(device) / (1024**2))
+    if resource is None:
+        return None
     peak = float(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
     if sys.platform == "darwin":
         return peak / (1024**2)
